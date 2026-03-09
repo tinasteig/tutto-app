@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TUTTO – Begleit-App</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --line: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%);
+      color: var(--text);
+    }
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .subtitle { color: var(--muted); margin-bottom: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: rgba(17, 24, 39, 0.95);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row.space { justify-content: space-between; }
+    input, button, select, textarea {
+      font: inherit;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #0b1324;
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    button {
+      cursor: pointer;
+      background: #162033;
+      transition: transform 0.05s ease, border-color 0.2s ease;
+    }
+    button:hover { border-color: #64748b; }
+    button:active { transform: translateY(1px); }
+    button.primary { background: #14532d; border-color: #166534; }
+    button.info { background: #0c4a6e; border-color: #075985; }
+    button.warn { background: #78350f; border-color: #92400e; }
+    button.danger { background: #7f1d1d; border-color: #991b1b; }
+    button.ghost { background: transparent; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .players-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .players-table th, .players-table td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 8px;
+      text-align: left;
+    }
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: rgba(255,255,255,0.04);
+    }
+    .current { color: #86efac; font-weight: 700; }
+    .card {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid #475569;
+      border-radius: 16px;
+      padding: 14px;
+      margin: 10px 0;
+    }
+    .card-title { font-size: 1.2rem; font-weight: 800; }
+    .card-desc { color: var(--muted); margin-top: 6px; line-height: 1.35; }
+    .status {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #0b1324;
+      border: 1px solid var(--line);
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+    .dice-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(48px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .die-btn { font-size: 1.2rem; padding: 14px 6px; }
+    .count-boxes {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .count-box {
+      text-align: center;
+      background: #0b1324;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 6px;
+    }
+    .count-box strong { display: block; font-size: 1.25rem; }
+    .options { display: grid; gap: 8px; margin-top: 12px; }
+    .option {
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+      background: #0b1324;
+    }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.92rem; }
+    .footer-note { margin-top: 12px; color: var(--muted); line-height: 1.45; }
+    .pillbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .pill {
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #0b1324;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>TUTTO – kostenlose Begleit-App</h1>
+    <div class="subtitle">Für echte Würfel am Tisch: Kartenstapel, Punkte und Sonderregeln werden digital verwaltet.</div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>Spiel einrichten</h2>
+        <div class="row">
+          <input id="playerName" placeholder="Spielername" />
+          <button id="addPlayerBtn">Spieler hinzufügen</button>
+          <button id="startBtn" class="primary">Neues Spiel starten</button>
+          <button id="resetBtn" class="danger">Alles zurücksetzen</button>
+        </div>
+        <div class="pillbar" id="playerChips"></div>
+
+        <table class="players-table" id="playersTable">
+          <thead>
+            <tr><th>Spieler</th><th>Punkte</th><th>Status</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="status" id="setupInfo">Lege zuerst mindestens 2 Spieler an und starte dann das Spiel.</div>
+      </div>
+
+      <div class="panel">
+        <h2>Aktueller Zug</h2>
+        <div class="row space">
+          <div>
+            <div><span class="muted">Am Zug:</span> <strong id="currentPlayer">–</strong></div>
+            <div><span class="muted">Kartendeck:</span> <span id="deckInfo">–</span></div>
+          </div>
+          <div>
+            <span class="badge" id="phaseBadge">Nicht gestartet</span>
+          </div>
+        </div>
+
+        <div class="card" id="cardBox">
+          <div class="card-title">Noch keine Karte</div>
+          <div class="card-desc">Starte erst ein Spiel, dann kannst du eine Karte aufdecken.</div>
+        </div>
+
+        <div class="pillbar">
+          <div class="pill">Zugpunkte: <strong id="turnPoints">0</strong></div>
+          <div class="pill">Würfel im nächsten Wurf: <strong id="diceToRoll">6</strong></div>
+          <div class="pill">TUTTOs in diesem Zug: <strong id="tuttoCount">0</strong></div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <button id="drawCardBtn" class="primary">Karte aufdecken</button>
+          <button id="bankBtn" class="info">Punkte sichern / Zug beenden</button>
+          <button id="loseTurnBtn" class="warn">Zug ohne Punkte beenden</button>
+        </div>
+
+        <div class="status" id="statusBox">Warte auf Spielstart.</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <h2>Wurf eingeben</h2>
+      <div class="muted small">Wirf mit echten Würfeln und tippe unten die gefallenen Augenzahlen an. Maximal so viele Würfel, wie oben angezeigt werden.</div>
+      <div class="dice-grid">
+        <button class="die-btn" data-face="1">⚀</button>
+        <button class="die-btn" data-face="2">⚁</button>
+        <button class="die-btn" data-face="3">⚂</button>
+        <button class="die-btn" data-face="4">⚃</button>
+        <button class="die-btn" data-face="5">⚄</button>
+        <button class="die-btn" data-face="6">⚅</button>
+      </div>
+      <div class="count-boxes" id="countBoxes"></div>
+      <div class="row" style="margin-top:12px;">
+        <button id="undoRollBtn">Letzten Würfel entfernen</button>
+        <button id="clearRollBtn">Wurf leeren</button>
+        <button id="analyzeBtn" class="primary">Wurf auswerten</button>
+      </div>
+      <div class="status" id="rollInfo">Noch kein Wurf eingegeben.</div>
+      <div class="options" id="optionsBox"></div>
+      <div class="footer-note">
+        Hinweise: Diese App orientiert sich an den deutschen TUTTO-Regeln mit 56 Karten, den Sonderkarten Bonus, x2, Stop, Feuerwerk, Plus/Minus, Kleeblatt und Straße sowie dem Spielende ab 6000 Punkten. fileciteturn1file1 fileciteturn1file4
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CARD_DEFS = [
+      ...Array.from({ length: 5 }, () => ({ type: 'bonus', value: 200, title: 'Bonus 200', desc: 'Bei TUTTO +200 Bonuspunkte.' })),
+      ...Array.from({ length: 5 }, () => ({ type: 'bonus', value: 300, title: 'Bonus 300', desc: 'Bei TUTTO +300 Bonuspunkte.' })),
+      ...Array.from({ length: 5 }, () => ({ type: 'bonus', value: 400, title: 'Bonus 400', desc: 'Bei TUTTO +400 Bonuspunkte.' })),
+      ...Array.from({ length: 5 }, () => ({ type: 'bonus', value: 500, title: 'Bonus 500', desc: 'Bei TUTTO +500 Bonuspunkte.' })),
+      ...Array.from({ length: 5 }, () => ({ type: 'bonus', value: 600, title: 'Bonus 600', desc: 'Bei TUTTO +600 Bonuspunkte.' })),
+      ...Array.from({ length: 5 }, () => ({ type: 'x2', title: 'x2', desc: 'Bei TUTTO werden alle bisher in diesem Zug erreichten Punkte verdoppelt.' })),
+      ...Array.from({ length: 10 }, () => ({ type: 'stop', title: 'Stop', desc: 'Sofort aussetzen. Die nächste Person ist dran.' })),
+      ...Array.from({ length: 5 }, () => ({ type: 'firework', title: 'Feuerwerk', desc: 'Du musst weitermachen, bis du eine Niete wirfst. Punkte am Ende trotzdem behalten.' })),
+      ...Array.from({ length: 5 }, () => ({ type: 'plusminus', title: 'Plus/Minus', desc: 'Du musst ein TUTTO schaffen. Dann bekommst du genau 1000 Punkte und die führenden Personen verlieren je 1000 (nicht unter 0).' })),
+      ...Array.from({ length: 1 }, () => ({ type: 'clover', title: 'Kleeblatt', desc: 'Du musst in diesem Zug zweimal hintereinander TUTTO schaffen. Dann gewinnst du sofort.' })),
+      ...Array.from({ length: 5 }, () => ({ type: 'street', title: 'Straße', desc: 'Sammle in einem Durchgang die Zahlen 1 bis 6. Dafür gibt es 2000 Punkte; eine Straße zählt als TUTTO.' }))
+    ];
+
+    const state = {
+      players: [],
+      started: false,
+      deck: [],
+      discard: [],
+      currentPlayerIndex: 0,
+      startPlayerIndex: 0,
+      finalRound: false,
+      finalRoundEndsAt: null,
+      gameOver: false,
+      currentCard: null,
+      turnPoints: 0,
+      diceToRoll: 6,
+      currentRoll: [],
+      phase: 'await_card',
+      currentCycleKeptDice: 0,
+      tuttoCount: 0,
+      cloverTargetActive: false,
+      cloverSuccesses: 0,
+      streetSeen: new Set(),
+      pendingOptions: []
+    };
+
+    const el = id => document.getElementById(id);
+    const playerName = el('playerName');
+    const playerChips = el('playerChips');
+    const playersTableBody = document.querySelector('#playersTable tbody');
+    const setupInfo = el('setupInfo');
+    const currentPlayerEl = el('currentPlayer');
+    const deckInfo = el('deckInfo');
+    const phaseBadge = el('phaseBadge');
+    const cardBox = el('cardBox');
+    const turnPointsEl = el('turnPoints');
+    const diceToRollEl = el('diceToRoll');
+    const tuttoCountEl = el('tuttoCount');
+    const statusBox = el('statusBox');
+    const rollInfo = el('rollInfo');
+    const optionsBox = el('optionsBox');
+    const countBoxes = el('countBoxes');
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function resetAll() {
+      state.players = [];
+      state.started = false;
+      state.deck = [];
+      state.discard = [];
+      state.currentPlayerIndex = 0;
+      state.startPlayerIndex = 0;
+      state.finalRound = false;
+      state.finalRoundEndsAt = null;
+      state.gameOver = false;
+      resetTurnState();
+      renderAll('Alles zurückgesetzt.');
+    }
+
+    function resetTurnState() {
+      state.currentCard = null;
+      state.turnPoints = 0;
+      state.diceToRoll = 6;
+      state.currentRoll = [];
+      state.phase = state.started ? 'await_card' : 'not_started';
+      state.currentCycleKeptDice = 0;
+      state.tuttoCount = 0;
+      state.cloverTargetActive = false;
+      state.cloverSuccesses = 0;
+      state.streetSeen = new Set();
+      state.pendingOptions = [];
+    }
+
+    function createDeck() {
+      state.deck = shuffle(CARD_DEFS.map(c => ({ ...c, id: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) })));
+      state.discard = [];
+    }
+
+    function addPlayer(name) {
+      const clean = name.trim();
+      if (!clean) return;
+      state.players.push({ name: clean, score: 0, skipped: false });
+      playerName.value = '';
+      renderPlayers();
+      setupInfo.textContent = `${state.players.length} Spieler angelegt.`;
+    }
+
+    function startGame() {
+      if (state.players.length < 2) {
+        setupInfo.textContent = 'Bitte mindestens 2 Spieler anlegen.';
+        return;
+      }
+      state.started = true;
+      state.gameOver = false;
+      state.currentPlayerIndex = 0;
+      state.startPlayerIndex = 0;
+      state.finalRound = false;
+      state.finalRoundEndsAt = null;
+      state.players.forEach(p => { p.score = 0; });
+      createDeck();
+      resetTurnState();
+      renderAll('Neues Spiel gestartet. Decke jetzt die erste Karte auf.');
+    }
+
+    function topLeaders() {
+      const max = Math.max(...state.players.map(p => p.score));
+      return state.players
+        .map((p, i) => ({ ...p, index: i }))
+        .filter(p => p.score === max);
+    }
+
+    function maybeReshuffleDeck() {
+      if (state.deck.length === 0) {
+        state.deck = shuffle(state.discard.splice(0).map(c => ({ ...c })));
+      }
+    }
+
+    function drawCard() {
+      if (!state.started || state.gameOver) return;
+      if (state.phase !== 'await_card') {
+        setStatus('Du kannst nur dann eine Karte aufdecken, wenn der Zug darauf wartet.');
+        return;
+      }
+      maybeReshuffleDeck();
+      const card = state.deck.shift();
+      if (!card) {
+        setStatus('Kein Kartenstapel verfügbar.');
+        return;
+      }
+      state.currentCard = card;
+      state.discard.push(card);
+      state.currentRoll = [];
+      state.pendingOptions = [];
+      optionsBox.innerHTML = '';
+      if (card.type === 'stop') {
+        state.phase = 'stop_card';
+        renderAll(`Stop! ${currentPlayer().name} setzt aus.`);
+        nextPlayer(false, true);
+        return;
+      }
+      state.phase = 'await_roll';
+      if (card.type === 'street') {
+        state.streetSeen = new Set();
+      }
+      if (card.type === 'clover' && state.tuttoCount === 0 && state.turnPoints === 0) {
+        state.cloverTargetActive = true;
+        state.cloverSuccesses = 0;
+      }
+      renderAll(`Karte aufgedeckt: ${card.title}. Jetzt den Wurf eingeben.`);
+    }
+
+    function currentPlayer() {
+      return state.players[state.currentPlayerIndex];
+    }
+
+    function setStatus(text) {
+      statusBox.textContent = text;
+    }
+
+    function describeCard(card) {
+      if (!card) return { title: 'Noch keine Karte', desc: 'Decke eine Karte auf, um den Zug zu beginnen.' };
+      return { title: card.title, desc: card.desc };
+    }
+
+    function faceCounts(roll) {
+      const counts = {1:0,2:0,3:0,4:0,5:0,6:0};
+      for (const die of roll) counts[die]++;
+      return counts;
+    }
+
+    function normalScoringOptions(roll) {
+      const counts = faceCounts(roll);
+      const tripleScores = {1:1000,2:200,3:300,4:400,5:500,6:600};
+      const options = [];
+
+      function build(face = 1, selection = { triples: {}, singles: {}, usedDice: 0, points: 0, labelParts: [] }) {
+        if (face > 6) {
+          if (selection.usedDice > 0) {
+            options.push(JSON.parse(JSON.stringify(selection)));
+          }
+          return;
+        }
+        const count = counts[face];
+        const maxTriple = count >= 3 ? 1 : 0;
+        for (let triple = 0; triple <= maxTriple; triple++) {
+          const remaining = count - triple * 3;
+          let singleChoices = [0];
+          if (face === 1 || face === 5) {
+            singleChoices = Array.from({ length: remaining + 1 }, (_, i) => i);
+          }
+          for (const singles of singleChoices) {
+            const next = JSON.parse(JSON.stringify(selection));
+            if (triple) {
+              next.triples[face] = 1;
+              next.usedDice += 3;
+              next.points += tripleScores[face];
+              next.labelParts.push(`Drilling ${face} (${tripleScores[face]} P.)`);
+            }
+            if (singles) {
+              next.singles[face] = singles;
+              next.usedDice += singles;
+              const pts = face === 1 ? singles * 100 : singles * 50;
+              next.points += pts;
+              next.labelParts.push(`${singles}× ${face} (${pts} P.)`);
+            }
+            build(face + 1, next);
+          }
+        }
+      }
+
+      build();
+      const dedup = new Map();
+      for (const opt of options) {
+        const key = JSON.stringify({ t: opt.triples, s: opt.singles });
+        if (!dedup.has(key)) dedup.set(key, opt);
+      }
+      return [...dedup.values()].sort((a, b) => b.points - a.points || b.usedDice - a.usedDice);
+    }
+
+    function streetOptions(roll) {
+      const uniqueValid = [...new Set(roll)].filter(face => !state.streetSeen.has(face));
+      if (uniqueValid.length === 0) return [];
+      return [{
+        type: 'street',
+        newFaces: uniqueValid.sort((a, b) => a - b),
+        usedDice: uniqueValid.length,
+        points: 0,
+        labelParts: [`Neue Straßenzahlen: ${uniqueValid.sort((a,b)=>a-b).join(', ')}`]
+      }];
+    }
+
+    function analyzeRoll() {
+      if (!state.started || state.gameOver) return;
+      if (!state.currentCard) {
+        rollInfo.textContent = 'Bitte zuerst eine Karte aufdecken.';
+        return;
+      }
+      if (state.phase !== 'await_roll') {
+        rollInfo.textContent = 'Im Moment kann kein Wurf ausgewertet werden.';
+        return;
+      }
+      if (state.currentRoll.length !== state.diceToRoll) {
+        rollInfo.textContent = `Bitte genau ${state.diceToRoll} Würfel eingeben.`;
+        return;
+      }
+      const opts = state.currentCard.type === 'street' ? streetOptions(state.currentRoll) : normalScoringOptions(state.currentRoll);
+      state.pendingOptions = opts;
+      optionsBox.innerHTML = '';
+      if (opts.length === 0) {
+        handleBust();
+        return;
+      }
+      rollInfo.textContent = 'Gültige Möglichkeiten gefunden. Wähle nun aus, welche Würfel du herauslegen willst.';
+      opts.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.innerHTML = `<strong>Option ${idx + 1}:</strong> ${opt.labelParts.join(' + ')}<br><span class="muted small">Punkte: ${opt.points} | Herausgelegte Würfel: ${opt.usedDice}</span>`;
+        btn.addEventListener('click', () => applyOption(idx));
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function handleBust() {
+      const cardType = state.currentCard?.type;
+      optionsBox.innerHTML = '';
+      state.pendingOptions = [];
+      state.currentRoll = [];
+
+      if (cardType === 'firework') {
+        const pts = state.turnPoints;
+        const player = currentPlayer().name;
+        bankTurnPoints(pts, `${player} wirft unter Feuerwerk eine Niete, behält aber die ${pts} Punkte aus diesem Zug.`);
+        return;
+      }
+
+      if (cardType === 'plusminus' || cardType === 'clover' || cardType === 'street') {
+        nextPlayer(false, false, `Niete! ${currentPlayer().name} erhält keine Punkte.`);
+        return;
+      }
+
+      nextPlayer(false, false, `Niete! ${currentPlayer().name} verliert alle Zugpunkte.`);
+    }
+
+    function applyOption(index) {
+      const opt = state.pendingOptions[index];
+      if (!opt) return;
+
+      if (state.currentCard.type === 'street') {
+        for (const face of opt.newFaces) state.streetSeen.add(face);
+        state.currentCycleKeptDice += opt.usedDice;
+        state.diceToRoll -= opt.usedDice;
+        if (state.streetSeen.size === 6) {
+          state.turnPoints += 2000;
+          handleTutto('street');
+          return;
+        }
+      } else {
+        state.turnPoints += opt.points;
+        state.currentCycleKeptDice += opt.usedDice;
+        state.diceToRoll -= opt.usedDice;
+        if (state.currentCycleKeptDice === 6) {
+          handleTutto('normal');
+          return;
+        }
+      }
+
+      state.currentRoll = [];
+      state.pendingOptions = [];
+      optionsBox.innerHTML = '';
+      state.phase = 'await_roll';
+      renderAll(`Auswahl übernommen. ${state.currentPlayerIndex !== null ? currentPlayer().name : ''} kann jetzt den nächsten Wurf eingeben oder den Zug beenden, falls die Karte das erlaubt.`);
+    }
+
+    function handleTutto(mode) {
+      state.tuttoCount += 1;
+      let msg = 'TUTTO erreicht!';
+
+      if (state.currentCard.type === 'bonus') {
+        state.turnPoints += state.currentCard.value;
+        msg += ` Bonus +${state.currentCard.value}.`;
+      } else if (state.currentCard.type === 'x2') {
+        state.turnPoints *= 2;
+        msg += ' Alle bisherigen Zugpunkte wurden verdoppelt.';
+      }
+
+      if (state.currentCard.type === 'plusminus') {
+        let deductions = [];
+        const leaders = topLeaders().filter(p => p.index !== state.currentPlayerIndex);
+        leaders.forEach(leader => {
+          const before = state.players[leader.index].score;
+          state.players[leader.index].score = Math.max(0, before - 1000);
+          deductions.push(`${leader.name} -1000`);
+        });
+        bankTurnPoints(1000, `${currentPlayer().name} hat Plus/Minus geschafft und bekommt genau 1000 Punkte.${deductions.length ? ' Abzug: ' + deductions.join(', ') + '.' : ''}`);
+        return;
+      }
+
+      if (state.cloverTargetActive) {
+        state.cloverSuccesses += 1;
+        if (state.cloverSuccesses >= 2) {
+          state.gameOver = true;
+          renderAll(`Kleeblatt geschafft! ${currentPlayer().name} hat zweimal hintereinander TUTTO erreicht und gewinnt sofort.`);
+          return;
+        }
+        msg += ' Kleeblatt: Noch ein weiteres TUTTO in diesem Zug nötig.';
+      }
+
+      if (state.currentCard.type === 'firework') {
+        state.currentCycleKeptDice = 0;
+        state.diceToRoll = 6;
+        state.currentRoll = [];
+        state.pendingOptions = [];
+        optionsBox.innerHTML = '';
+        state.phase = 'await_roll';
+        renderAll(msg + ' Wegen Feuerwerk geht es ohne neue Karte direkt weiter.');
+        return;
+      }
+
+      state.currentCycleKeptDice = 0;
+      state.diceToRoll = 6;
+      state.currentRoll = [];
+      state.pendingOptions = [];
+      optionsBox.innerHTML = '';
+      state.phase = 'await_card';
+      if (state.currentCard.type === 'street') {
+        state.streetSeen = new Set();
+      }
+      renderAll(msg + ' Du kannst jetzt aufhören oder für ein weiteres TUTTO eine neue Karte aufdecken.');
+    }
+
+    function bankTurnPoints(points, message) {
+      currentPlayer().score += points;
+      checkFinalRoundStart();
+      nextPlayer(true, false, message);
+    }
+
+    function bankCurrentTurn() {
+      if (!state.started || state.gameOver) return;
+      const type = state.currentCard?.type;
+      if (state.phase === 'await_card' && state.turnPoints > 0) {
+        bankTurnPoints(state.turnPoints, `${currentPlayer().name} sichert ${state.turnPoints} Punkte.`);
+        return;
+      }
+      if (state.phase === 'await_roll' && state.turnPoints > 0 && !['plusminus', 'clover', 'street', 'firework'].includes(type)) {
+        bankTurnPoints(state.turnPoints, `${currentPlayer().name} hört auf und sichert ${state.turnPoints} Punkte.`);
+        return;
+      }
+      setStatus('Im Moment darf dieser Zug nicht freiwillig beendet werden.');
+    }
+
+    function loseTurnVoluntarily() {
+      if (!state.started || state.gameOver) return;
+      nextPlayer(false, false, `${currentPlayer().name} beendet den Zug ohne Punkte.`);
+    }
+
+    function checkFinalRoundStart() {
+      if (!state.finalRound && currentPlayer().score >= 6000) {
+        state.finalRound = true;
+        state.finalRoundEndsAt = (state.startPlayerIndex - 1 + state.players.length) % state.players.length;
+      }
+    }
+
+    function nextPlayer(scored, skipped, message = '') {
+      const previousIndex = state.currentPlayerIndex;
+      const wasFinalEndingPlayer = state.finalRound && previousIndex === state.finalRoundEndsAt;
+
+      if (wasFinalEndingPlayer) {
+        state.gameOver = true;
+        resetTurnState();
+        renderAll(message + '\n\nSpielende! ' + buildWinnerText());
+        return;
+      }
+
+      state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+      resetTurnState();
+      renderAll(message || `${currentPlayer().name} ist jetzt am Zug.`);
+    }
+
+    function buildWinnerText() {
+      const best = Math.max(...state.players.map(p => p.score));
+      const winners = state.players.filter(p => p.score === best).map(p => p.name);
+      return winners.length === 1
+        ? `${winners[0]} gewinnt mit ${best} Punkten.`
+        : `Gleichstand: ${winners.join(', ')} mit je ${best} Punkten.`;
+    }
+
+    function updateCountBoxes() {
+      const counts = faceCounts(state.currentRoll);
+      countBoxes.innerHTML = '';
+      for (let face = 1; face <= 6; face++) {
+        const box = document.createElement('div');
+        box.className = 'count-box';
+        box.innerHTML = `<div>${['⚀','⚁','⚂','⚃','⚄','⚅'][face - 1]}</div><strong>${counts[face]}</strong>`;
+        countBoxes.appendChild(box);
+      }
+    }
+
+    function pushDie(face) {
+      if (!state.started || state.gameOver) return;
+      if (state.phase !== 'await_roll') {
+        rollInfo.textContent = 'Im Moment wartet das Spiel nicht auf einen Wurf.';
+        return;
+      }
+      if (state.currentRoll.length >= state.diceToRoll) {
+        rollInfo.textContent = `Es dürfen nur ${state.diceToRoll} Würfel eingegeben werden.`;
+        return;
+      }
+      state.currentRoll.push(face);
+      updateCountBoxes();
+      rollInfo.textContent = `Wurf eingegeben: ${state.currentRoll.length} von ${state.diceToRoll} Würfeln.`;
+    }
+
+    function undoRoll() {
+      state.currentRoll.pop();
+      updateCountBoxes();
+      rollInfo.textContent = state.currentRoll.length ? `Wurf eingegeben: ${state.currentRoll.length} von ${state.diceToRoll} Würfeln.` : 'Wurf leer.';
+    }
+
+    function clearRoll() {
+      state.currentRoll = [];
+      updateCountBoxes();
+      rollInfo.textContent = 'Wurf geleert.';
+      optionsBox.innerHTML = '';
+      state.pendingOptions = [];
+    }
+
+    function renderPlayers() {
+      playerChips.innerHTML = '';
+      playersTableBody.innerHTML = '';
+      state.players.forEach((p, i) => {
+        const chip = document.createElement('div');
+        chip.className = 'pill';
+        chip.textContent = p.name;
+        playerChips.appendChild(chip);
+
+        const tr = document.createElement('tr');
+        const status = state.started && i === state.currentPlayerIndex && !state.gameOver ? 'am Zug' : '';
+        tr.innerHTML = `<td class="${status ? 'current' : ''}">${p.name}</td><td>${p.score}</td><td>${status}</td>`;
+        playersTableBody.appendChild(tr);
+      });
+    }
+
+    function renderCard() {
+      const card = describeCard(state.currentCard);
+      cardBox.innerHTML = `<div class="card-title">${card.title}</div><div class="card-desc">${card.desc}</div>`;
+    }
+
+    function renderMeta() {
+      currentPlayerEl.textContent = state.started ? currentPlayer().name : '–';
+      deckInfo.textContent = state.started ? `${state.deck.length} Karten im Stapel` : '–';
+      phaseBadge.textContent = state.gameOver ? 'Spiel beendet' : (
+        state.phase === 'await_card' ? 'Warte auf Karte' :
+        state.phase === 'await_roll' ? 'Warte auf Wurf' :
+        state.phase === 'stop_card' ? 'Stop' : 'Nicht gestartet'
+      );
+      turnPointsEl.textContent = state.turnPoints;
+      diceToRollEl.textContent = state.diceToRoll;
+      tuttoCountEl.textContent = state.tuttoCount;
+    }
+
+    function renderAll(statusText) {
+      renderPlayers();
+      renderCard();
+      renderMeta();
+      updateCountBoxes();
+      if (statusText) setStatus(statusText);
+      el('drawCardBtn').disabled = !state.started || state.gameOver || state.phase !== 'await_card';
+      el('bankBtn').disabled = !state.started || state.gameOver;
+      el('loseTurnBtn').disabled = !state.started || state.gameOver;
+    }
+
+    document.querySelectorAll('.die-btn').forEach(btn => {
+      btn.addEventListener('click', () => pushDie(Number(btn.dataset.face)));
+    });
+    el('addPlayerBtn').addEventListener('click', () => addPlayer(playerName.value));
+    playerName.addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(playerName.value); });
+    el('startBtn').addEventListener('click', startGame);
+    el('resetBtn').addEventListener('click', resetAll);
+    el('drawCardBtn').addEventListener('click', drawCard);
+    el('bankBtn').addEventListener('click', bankCurrentTurn);
+    el('loseTurnBtn').addEventListener('click', loseTurnVoluntarily);
+    el('undoRollBtn').addEventListener('click', undoRoll);
+    el('clearRollBtn').addEventListener('click', clearRoll);
+    el('analyzeBtn').addEventListener('click', analyzeRoll);
+
+    resetAll();
+  </script>
+</body>
+</html>
